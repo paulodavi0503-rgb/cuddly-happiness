@@ -1,0 +1,44 @@
+
+name: Gerar APK SANATORIO SOMBRIO
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    container:
+      image: barichello/godot-ci:4.3
+
+    steps:
+      - name: Baixar projeto
+        uses: actions/checkout@v4
+
+      - name: Extrair projeto
+        run: |
+          ZIP_FILE=$(find . -maxdepth 1 -iname '*.zip' -print -quit)
+          test -n "$ZIP_FILE"
+          unzip -q "$ZIP_FILE" -d extracted
+          PROJECT_DIR=$(dirname "$(find extracted -name project.godot -print -quit)")
+          test -n "$PROJECT_DIR"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
+      - name: Importar recursos
+        run: |
+          godot --headless --editor --path "$PROJECT_DIR" --quit
+
+      - name: Gerar APK
+        run: |
+          mkdir -p "$PROJECT_DIR/build"
+          godot --headless --path "$PROJECT_DIR" \
+            --export-debug Android \
+            "$PROJECT_DIR/build/SANATORIO_SOMBRIO.apk"
+          test -s "$PROJECT_DIR/build/SANATORIO_SOMBRIO.apk"
+
+      - name: Disponibilizar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SANATORIO-SOMBRIO-APK
+          path: extracted/**/build/SANATORIO_SOMBRIO.apk
